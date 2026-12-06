@@ -251,6 +251,64 @@ Screenshots are in [`screenshots/phase4/`](screenshots/phase4/).
 | Test queries | [Joins](screenshots/phase4/q01_joins.png), [GROUP BY](screenshots/phase4/q02_group_by.png), [Subqueries](screenshots/phase4/q03_subqueries.png), [Views a](screenshots/phase4/q04_view_queries_1.png), [Views b](screenshots/phase4/q04_view_queries_2.png) |
 | Execution plan | [Before](screenshots/phase4/q05_execution_plan_1.png), [After](screenshots/phase4/q05_execution_plan_2.png) |
 
+## Phase V – PL/SQL Development
+In this phase, the business rules of Klarify were written in PL/SQL on the Phase IV tables. The design questions are answered in [`plsql/README.md`](plsql/README.md) before the code.
+
+### Objects
+| Type | Objects | Purpose |
+|---|---|---|
+| Package | `pkg_klarify` | Shared constants and exceptions; `resolve_flag` and `export_approved_dataset`; private helpers `log_action` and `set_clip_status` |
+| Functions | `fn_normalize_text`, `fn_approval_count`, `fn_is_valid_status_change`, `fn_current_text` | Clean a correction, count approvals, check a status change, return the current text |
+| Procedures | `prc_submit_correction`, `prc_review_version`, `prc_flag_clip`, `prc_assign_pending_clips` | Save a correction, record a review, flag a clip, assign clips in bulk |
+
+The code enforces the main business rules: two approvals are needed (rule 1), a reviewer cannot review their own work (rule 2), and an approved clip cannot be edited (rule 3).
+
+### Key Techniques
+- **Parameters:** each procedure uses `IN` and `OUT` parameters; `prc_assign_pending_clips` uses an `IN OUT` batch size.
+- **Bulk processing:** an explicit cursor with `BULK COLLECT ... LIMIT` and `FORALL` assigns pending clips in batches.
+- **Exceptions:** twelve named exceptions (-20001 to -20012) give clear messages. `NO_DATA_FOUND` and `DUP_VAL_ON_INDEX` are turned into these codes.
+- **Transactions:** each procedure sets a `SAVEPOINT` and rolls back to it on error. The caller decides when to `COMMIT`.
+- **Code quality:** every variable uses `%TYPE` or `%ROWTYPE`, and values that may change are package constants.
+
+### Analytics
+Five window-function queries answer business questions. The results are explained in [`plsql/analytics/README.md`](plsql/analytics/README.md).
+
+| Question | Function | Finding |
+|---|---|---|
+| Which reviewers do the most work? | `RANK`, `RATIO_TO_REPORT` | Work is shared evenly (about 20% each) |
+| How does the approved share grow? | Running `SUM` | 265 clips (6.64%) are approved |
+| Which sentences are missing? | `LAG` | 86 missing sentence numbers in 18 sessions |
+| Which contributors are most accurate? | `DENSE_RANK`, `NTILE` | Approval rates range from 45.7% to 68.2% |
+| How many corrections are made each day? | `LAG` | About 34 corrections per day |
+
+### Testing
+Every subprogram has normal, edge-case and invalid tests. Each result is stored in the `test_log` table with the expected result, the actual result and `PASS` or `FAIL`.
+
+- **65 tests** were run, and **all 65 passed**.
+- A failed call leaves the data unchanged, which proves the rollback works.
+- All objects are `VALID`, and `USER_ERRORS` has no rows.
+
+### Scripts
+All scripts connect as `yves_admin` and are run in this order.
+
+| Folder | Scripts |
+|---|---|
+| [`plsql/packages/`](plsql/packages/), [`plsql/functions/`](plsql/functions/), [`plsql/procedures/`](plsql/procedures/) | `01` to `10`, numbered in compile order |
+| [`tests/`](tests/) | `00_test_setup.sql` to `09_compile_check.sql` |
+| [`plsql/analytics/`](plsql/analytics/) | `01_reviewer_workload.sql` to `05_daily_corrections.sql` |
+
+### Evidence
+Screenshots are in [`screenshots/phase5/`](screenshots/phase5/).
+
+| Task | Screenshots |
+|---|---|
+| Function tests | [Functions](screenshots/phase5/t01_functions.png) |
+| Procedure tests | [Correction](screenshots/phase5/t02_submit_correction.png), [Review](screenshots/phase5/t03_review_version.png), [Flag](screenshots/phase5/t04_flag_clip.png), [Bulk assignment](screenshots/phase5/t05_assign_pending_clips.png) |
+| Package tests | [pkg_klarify](screenshots/phase5/t06_pkg_klarify.png) |
+| Transactions | [COMMIT, ROLLBACK, SAVEPOINT](screenshots/phase5/t07_transactions.png) |
+| Test summary and compilation | [Results](screenshots/phase5/t08_test_results.png), [Compile check](screenshots/phase5/t09_compile_check.png) |
+| Analytics | [01](screenshots/phase5/a01_reviewer_workload.png), [02](screenshots/phase5/a02_approval_progress.png), [03](screenshots/phase5/a03_missing_sentences.png), [04](screenshots/phase5/a04_contributor_quality.png), [05](screenshots/phase5/a05_daily_corrections.png) |
+
 ## Repository Structure
 ```
 docs/research/       Research log
@@ -265,6 +323,9 @@ database/tests/      Phase IV constraint, delete-rule and validation tests
 queries/             Phase IV test queries
 screenshots/         Phase III screenshots and query output
 screenshots/phase4/  Phase IV screenshots
+plsql/               Phase V package, functions, procedures and analytics
+tests/               Phase V test scripts and recorded results
+screenshots/phase5/  Phase V screenshots
 data/raw/            Raw dataset, exactly as downloaded
 data/                Dataset card
 innovation/          Innovation documentation
@@ -278,7 +339,7 @@ innovation/          Innovation documentation
 | II | Data sourcing and normalization | Completed |
 | III | Pluggable database creation | Completed |
 | IV | Tables and data loading | Completed |
-| V | PL/SQL development | Not started |
+| V | PL/SQL development | Completed |
 | VI | Advanced programming and auditing | Not started |
 | VII | Documentation, innovation and final presentation | Not started |
 
