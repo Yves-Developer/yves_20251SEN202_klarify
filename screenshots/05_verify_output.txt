@@ -1,0 +1,100 @@
+================================================================
+Klarify - Phase III verification
+MUGISHA Yves | 20251SEN202 | Group: Friday Group D
+================================================================
+
+RUN_AT               CDB_NAME
+-------------------- ----------
+2026-12-06 19:32:19  XE
+
+1 row selected.
+
+
+[1] PDB exists and is open
+
+    CON_ID NAME                             OPEN_MODE    RESTRICTED
+---------- -------------------------------- ------------ ----------
+         4 FRI_D_20251SEN202_YVES_KLFY_DB   READ WRITE   NO
+
+1 row selected.
+
+Saved state (PDB reopens automatically after a restart)
+
+CON_NAME                         STATE
+-------------------------------- ----------
+FRI_D_20251SEN202_YVES_KLFY_DB   OPEN
+
+1 row selected.
+
+
+[4] Archive log mode of the database (CDB-wide setting)
+
+NAME                             LOG_MODE
+-------------------------------- ------------
+XE                               ARCHIVELOG
+
+1 row selected.
+
+
+Session altered.
+
+
+CON_NAME
+------------------------------
+FRI_D_20251SEN202_YVES_KLFY_DB
+
+[2] Admin user's default and temporary tablespaces
+
+USERNAME        DEFAULT_TABLESPACE TEMPORARY_TABLESPACE ACCOUNT_STATUS
+--------------- ------------------ -------------------- ---------------
+YVES_ADMIN      KLARIFY_DATA       KLARIFY_TEMP         OPEN
+
+1 row selected.
+
+Roles granted to the admin user
+
+GRANTEE         GRANTED_ROLE
+--------------- --------------------
+YVES_ADMIN      DBA
+YVES_ADMIN      PDB_DBA
+
+2 rows selected.
+
+Quotas (-1 = UNLIMITED)
+
+TABLESPACE_NAME  QUOTA
+---------------- ----------
+KLARIFY_DATA     UNLIMITED
+KLARIFY_IDX      UNLIMITED
+
+2 rows selected.
+
+
+[3] Tablespaces: size, autoextend and maximum size
+
+TABLESPACE_NAME  TYPE      SIZE_MB AUTOEXTENSIBLE NEXT_MB MAX_MB
+---------------- --------- ------- -------------- ------- ------
+KLARIFY_DATA     DATA          100 YES                 10   1024
+KLARIFY_IDX      DATA           50 YES                 10    500
+KLARIFY_TEMP     TEMP           50 YES                 10    500
+
+3 rows selected.
+
+Datafile locations
+
+TABLESPACE_NAME  FILE_NAME
+---------------- ----------------------------------------------------------------------
+KLARIFY_DATA     /opt/oracle/oradata/XE/61FCC01EC5FE09AAE063020011AC2EF5/datafile/o1_mf
+                 _klarify__okcdq7yj_.dbf
+
+KLARIFY_IDX      /opt/oracle/oradata/XE/61FCC01EC5FE09AAE063020011AC2EF5/datafile/o1_mf
+                 _klarify__okcdq8k8_.dbf
+
+KLARIFY_TEMP     /opt/oracle/oradata/XE/61FCC01EC5FE09AAE063020011AC2EF5/datafile/o1_mf
+                 _klarify__okcdq8t4_.tmp
+
+
+3 rows selected.
+
+
+================================ END =============================
