@@ -144,6 +144,52 @@ The final design has **11 related tables**: the 8 tables planned in the proposal
 | [ERD](docs/design/erd.png) | Logical ERD in crow's-foot notation |
 | [Data dictionary](docs/design/data_dictionary.md) | Every table and column, with keys and constraints |
 
+## Phase III – Database (PDB) Creation
+In this phase, an Oracle pluggable database (PDB) is created to hold the Klarify project. The work was done on a local Oracle Database 21c Express Edition running in Docker.
+
+### Database Configuration
+| | |
+|---|---|
+| **PDB name** | `fri_d_20251sen202_yves_klfy_db` (Friday Group D; the project name is shortened to stay within 30 characters) |
+| **Admin user** | `yves_admin`, granted the `DBA` role |
+| **Default tablespace** | `klarify_data` |
+| **Temporary tablespace** | `klarify_temp` |
+| **EM Express** | `https://localhost:5502/em` |
+| **Archive log mode** | `ARCHIVELOG` (enabled on the local installation only) |
+
+### Tablespaces
+| Tablespace | Type | Initial size | Autoextend | Maximum size |
+|---|---|---|---|---|
+| `klarify_data` | Permanent (data) | 100 MB | On, 10 MB | 1 GB |
+| `klarify_idx` | Permanent (indexes) | 50 MB | On, 10 MB | 500 MB |
+| `klarify_temp` | Temporary | 50 MB | On, 10 MB | 500 MB |
+
+The admin user has an unlimited quota on `klarify_data` and `klarify_idx`.
+
+### Archive Logging
+Archive logging is a container (CDB) setting, not a PDB setting. All PDBs share the same redo logs and control file, so the archive log mode applies to the whole CDB. It can only be changed by a SYSDBA user in the root container, and the change requires a restart of the whole CDB.
+
+### Scripts
+The scripts are in [`database/setup/`](database/setup/) and are run in order.
+
+| Script | Purpose | Run as |
+|---|---|---|
+| [`01_create_pdb.sql`](database/setup/01_create_pdb.sql) | Creates, opens and saves the state of the PDB | `SYS AS SYSDBA` |
+| [`02_create_user.sql`](database/setup/02_create_user.sql) | Grants the `DBA` role to the admin user and sets the EM Express port | `SYS AS SYSDBA` |
+| [`03_tablespaces.sql`](database/setup/03_tablespaces.sql) | Creates the tablespaces and sets the user's defaults and quotas | `yves_admin` |
+| [`04_archive_log.sql`](database/setup/04_archive_log.sql) | Shows the archive log mode and enables `ARCHIVELOG` (local only) | `SYS AS SYSDBA` |
+| [`05_verify.sql`](database/setup/05_verify.sql) | Verifies the setup and saves the output to a text file | `SYS AS SYSDBA` |
+
+### Evidence
+| Task | Screenshots |
+|---|---|
+| PDB created and open | [01](screenshots/01_create_pdb.png) |
+| Admin user connected | [02](screenshots/02_admin_connection.png) |
+| Tablespaces created | [03a](screenshots/03_tablespaces_1.png), [03b](screenshots/03_tablespaces_2.png) |
+| Archive log mode | [04](screenshots/04_archivelog_after.png) |
+| Verification queries | [05a](screenshots/05_verify_1.png), [05b](screenshots/05_verify_2.png), [output](screenshots/05_verify_output.txt) |
+| EM Express | [Login](screenshots/06_em_login.png), [Home](screenshots/07_em_home.png), [Tablespaces](screenshots/08_em_tablespaces.png) |
+
 ## Repository Structure
 ```
 docs/research/       Research log
@@ -151,6 +197,8 @@ docs/proposal/       Project proposal
 docs/presentation/   Presentation slides
 docs/business_process/   Phase I diagram and explanation
 docs/design/         Phase II normalization, ERD and data dictionary
+database/setup/      Phase III PDB setup scripts
+screenshots/         Phase III screenshots and query output
 data/raw/            Raw dataset, exactly as downloaded
 data/                Dataset card
 innovation/          Innovation documentation
@@ -162,7 +210,7 @@ innovation/          Innovation documentation
 | 0 | Research, data source and proposal | Completed |
 | I | Business process modeling | Completed |
 | II | Data sourcing and normalization | Completed |
-| III | Pluggable database creation | Not started |
+| III | Pluggable database creation | Completed |
 | IV | Tables and data loading | Not started |
 | V | PL/SQL development | Not started |
 | VI | Advanced programming and auditing | Not started |
