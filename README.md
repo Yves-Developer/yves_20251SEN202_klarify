@@ -309,6 +309,44 @@ Screenshots are in [`screenshots/phase5/`](screenshots/phase5/).
 | Test summary and compilation | [Results](screenshots/phase5/t08_test_results.png), [Compile check](screenshots/phase5/t09_compile_check.png) |
 | Analytics | [01](screenshots/phase5/a01_reviewer_workload.png), [02](screenshots/phase5/a02_approval_progress.png), [03](screenshots/phase5/a03_missing_sentences.png), [04](screenshots/phase5/a04_contributor_quality.png), [05](screenshots/phase5/a05_daily_corrections.png) |
 
+## Phase VI – Advanced Programming and Auditing
+In this phase, a mandatory rule was added: no INSERT, UPDATE or DELETE on weekdays (Monday to Friday) or on public holidays of the upcoming month. Every attempt, allowed or denied, is recorded in an audit log. The full report, with answers to the eight questions, is [docs/phase6_report.pdf](docs/phase6_report.pdf).
+
+### Objects
+| Script | Object | Purpose |
+|---|---|---|
+| [01](plsql/triggers/01_holidays_audit_tables.sql) | `HOLIDAYS`, `DML_AUDIT_LOG` | Fixed holidays (month and day, valid every year), movable holidays (full date) and the audit log |
+| [02](plsql/triggers/02_fn_check_day.sql) | `fn_check_day` | Returns why a date is blocked, or NULL if changes are allowed |
+| [03](plsql/triggers/03_pkg_dml_audit.sql) | `pkg_dml_audit` | Applies the rule, writes audit rows and holds the test clock |
+| [04](plsql/triggers/04_simple_triggers.sql) | 10 statement triggers | Apply the rule to all tables except `CLIPS` and the log tables |
+| [05](plsql/triggers/05_trg_clips_compound.sql) | `trg_clips_compound` | Applies the rule to `CLIPS`, blocks deletes of more than 100 clips, logs one row per statement |
+| [06](plsql/triggers/06_prc_search_clips.sql) | `prc_search_clips` | Dynamic search protected by bind variables, `DBMS_ASSERT` and an allow-list |
+| [07](plsql/triggers/07_security.sql) | 3 roles, 3 users | Read-only, contributor and reviewer access through views and procedures only |
+
+### Key Points
+- **Auditing:** denied attempts are written by an autonomous transaction, so they stay in the log after the change is cancelled.
+- **Testing:** a session-level test clock, available only to the owner, simulates weekend and holiday dates.
+- **Performance:** a set-based UPDATE of 200 clips needed 15 recursive executions, against 950 for a row-by-row loop, and was about 16 times faster.
+
+### Scripts
+Run in this order: `plsql/triggers/01` to `07`, then [`tests/phase6/01`](tests/phase6/) to `06`, the audit queries [`queries/06`](queries/06_audit_log.sql) to [`08`](queries/08_audit_summary.sql), and the trace scripts in [`trace/`](trace/). The TKPROF output is in [`trace/txn_a_row_by_row.txt`](trace/txn_a_row_by_row.txt) and [`trace/txn_b_set_based.txt`](trace/txn_b_set_based.txt).
+
+Since this phase, the Phase V procedures and tests can change data only on weekends that are not holidays. On a weekday, they must be run with a simulated weekend date.
+
+### Evidence
+All screenshots are in [`screenshots/phase6/`](screenshots/phase6/) and show the PDB name.
+
+| Test | Screenshot |
+|---|---|
+| Weekday changes denied | [t01_weekday_denied_2](screenshots/phase6/t01_weekday_denied_2.png) |
+| Weekend changes allowed | [t02_weekend_allowed](screenshots/phase6/t02_weekend_allowed.png) |
+| Holiday changes denied | [t03_holiday_denied_1](screenshots/phase6/t03_holiday_denied_1.png), [t03_holiday_denied_2](screenshots/phase6/t03_holiday_denied_2.png) |
+| Mass delete blocked | [t04_compound_guard](screenshots/phase6/t04_compound_guard.png) |
+| Users without privileges blocked | [t05_privileges_1](screenshots/phase6/t05_privileges_1.png) to [t05_privileges_4](screenshots/phase6/t05_privileges_4.png) |
+| SQL injection fails | [t06_sql_injection_1](screenshots/phase6/t06_sql_injection_1.png), [t06_sql_injection_2](screenshots/phase6/t06_sql_injection_2.png) |
+| Audit log | [q06_audit_log_1](screenshots/phase6/q06_audit_log_1.png), [q06_audit_log_2](screenshots/phase6/q06_audit_log_2.png), [q07_denied_attempts](screenshots/phase6/q07_denied_attempts.png), [q08_audit_summary](screenshots/phase6/q08_audit_summary.png) |
+| TKPROF comparison | [tr_a_row_by_row](screenshots/phase6/tr_a_row_by_row.png), [tr_b_set_based](screenshots/phase6/tr_b_set_based.png) |
+
 ## Repository Structure
 ```
 docs/research/       Research log
@@ -320,12 +358,17 @@ database/setup/      Phase III PDB setup scripts
 database/ddl/        Phase IV tables, constraints, indexes and views
 database/dml/        Phase IV staging, cleaning and loading
 database/tests/      Phase IV constraint, delete-rule and validation tests
-queries/             Phase IV test queries
+queries/             Phase IV test queries and Phase VI audit queries
 screenshots/         Phase III screenshots and query output
 screenshots/phase4/  Phase IV screenshots
 plsql/               Phase V package, functions, procedures and analytics
 tests/               Phase V test scripts and recorded results
 screenshots/phase5/  Phase V screenshots
+plsql/triggers/      Phase VI holidays, audit log, triggers and security
+tests/phase6/        Phase VI test scripts
+trace/               Phase VI trace scripts and TKPROF output
+screenshots/phase6/  Phase VI screenshots
+docs/phase6_report.pdf  Phase VI report
 data/raw/            Raw dataset, exactly as downloaded
 data/                Dataset card
 innovation/          Innovation documentation
@@ -340,7 +383,7 @@ innovation/          Innovation documentation
 | III | Pluggable database creation | Completed |
 | IV | Tables and data loading | Completed |
 | V | PL/SQL development | Completed |
-| VI | Advanced programming and auditing | Not started |
+| VI | Advanced programming and auditing | Completed |
 | VII | Documentation, innovation and final presentation | Not started |
 
 ## References
