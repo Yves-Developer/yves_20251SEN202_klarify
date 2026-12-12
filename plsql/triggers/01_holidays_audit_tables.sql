@@ -3,20 +3,20 @@
   Student ID : 20251SEN202
   Group      : Friday Group D
   Project    : Klarify
-  Script     : 01_holidays_audit_tables.sql - HOLIDAYS and DML_AUDIT_LOG tables
+  Script     : 01_holidays_audit_tables.sql - HOLIDAYS, DML_AUDIT_LOG and DEMO_CLOCK tables
 */
 
 SET ECHO ON
 SET LINESIZE 200
 SET PAGESIZE 100
 
-CONNECT yves_admin/yves@//localhost:1521/fri_d_20251sen202_yves_klfy_db
+CONNECT yves_admin/&&admin_pw@//localhost:1521/fri_d_20251sen202_yves_klfy_db
 SHOW CON_NAME
 SHOW USER
 
 BEGIN
   FOR t IN (SELECT table_name FROM user_tables
-            WHERE  table_name IN ('HOLIDAYS', 'DML_AUDIT_LOG')) LOOP
+            WHERE  table_name IN ('HOLIDAYS', 'DML_AUDIT_LOG', 'DEMO_CLOCK')) LOOP
     EXECUTE IMMEDIATE 'DROP TABLE ' || t.table_name || ' CASCADE CONSTRAINTS PURGE';
   END LOOP;
 END;
@@ -50,6 +50,7 @@ CREATE TABLE dml_audit_log (
                                 CONSTRAINT nn_dml_audit_log_audit_id NOT NULL,
   db_user        VARCHAR2(128)  CONSTRAINT nn_dml_audit_log_db_user NOT NULL,
   os_user        VARCHAR2(128),
+  app_user       VARCHAR2(64),                          -- person signed in to the web app
   action_time    TIMESTAMP      DEFAULT CAST(SYSTIMESTAMP AT TIME ZONE 'Africa/Kigali' AS TIMESTAMP)
                                 CONSTRAINT nn_dml_audit_log_action_time NOT NULL,   -- Kigali time
   check_date     DATE           CONSTRAINT nn_dml_audit_log_check_date NOT NULL,
@@ -65,6 +66,18 @@ CREATE TABLE dml_audit_log (
 
 CREATE INDEX idx_dml_audit_log_action_time ON dml_audit_log (action_time) TABLESPACE klarify_idx;
 CREATE INDEX idx_dml_audit_log_user_result ON dml_audit_log (db_user, result) TABLESPACE klarify_idx;
+
+-- Demo date for the live presentation: set and cleared only by the owner
+-- through pkg_dml_audit.set_demo_date; one row, NULL means the real date is used
+CREATE TABLE demo_clock (
+  clock_id   NUMBER(1)  CONSTRAINT nn_demo_clock_clock_id NOT NULL,
+  demo_date  DATE,
+  set_at     TIMESTAMP,
+  CONSTRAINT pk_demo_clock PRIMARY KEY (clock_id) USING INDEX TABLESPACE klarify_idx,
+  CONSTRAINT ck_demo_clock_clock_id CHECK (clock_id = 1)
+) TABLESPACE klarify_data;
+
+INSERT INTO demo_clock (clock_id, demo_date, set_at) VALUES (1, NULL, NULL);
 
 -- Fixed holidays: every year
 INSERT INTO holidays (holiday_name, holiday_month, holiday_day) VALUES ('New Year''s Day', 1, 1);

@@ -3,14 +3,14 @@
   Student ID : 20251SEN202
   Group      : Friday Group D
   Project    : Klarify
-  Script     : 03_pkg_dml_audit.sql - rule check, audit logging and test clock
+  Script     : 03_pkg_dml_audit.sql - rule check, audit logging, test clock and demo date
 */
 
 SET ECHO ON
 SET LINESIZE 200
 SET PAGESIZE 100
 
-CONNECT yves_admin/yves@//localhost:1521/fri_d_20251sen202_yves_klfy_db
+CONNECT yves_admin/&&admin_pw@//localhost:1521/fri_d_20251sen202_yves_klfy_db
 SHOW CON_NAME
 SHOW USER
 
@@ -25,6 +25,10 @@ CREATE OR REPLACE PACKAGE pkg_dml_audit AS
   PROCEDURE set_test_date (p_date IN DATE);
   PROCEDURE clear_test_date;
   FUNCTION  get_check_date RETURN DATE;
+
+  -- Demo date: applies to all sessions until cleared (owner only, every change is logged)
+  PROCEDURE set_demo_date (p_date IN DATE);
+  PROCEDURE clear_demo_date;
 
   -- Called by the triggers: denies and logs, or logs the allowed attempt
   PROCEDURE check_rule (
@@ -67,10 +71,22 @@ CREATE OR REPLACE PACKAGE BODY pkg_dml_audit AS
     g_test_date := NULL;
   END clear_test_date;
 
+  -- Private: the demo date set by the owner, or NULL
+  FUNCTION get_demo_date RETURN DATE IS
+    v_date demo_clock.demo_date%TYPE;
+  BEGIN
+    SELECT demo_date INTO v_date FROM demo_clock WHERE clock_id = 1;
+    RETURN v_date;
+  EXCEPTION
+    WHEN NO_DATA_FOUND THEN
+      RETURN NULL;
+  END get_demo_date;
+
   -- The rule follows Rwanda time (the database server runs on UTC)
   FUNCTION get_check_date RETURN DATE IS
   BEGIN
-    RETURN NVL(g_test_date, CAST(SYSTIMESTAMP AT TIME ZONE 'Africa/Kigali' AS DATE));
+    RETURN COALESCE(g_test_date, get_demo_date,
+                    CAST(SYSTIMESTAMP AT TIME ZONE 'Africa/Kigali' AS DATE));
   END get_check_date;
 
   -- Private: one audit row; the caller decides the transaction
@@ -82,9 +98,10 @@ CREATE OR REPLACE PACKAGE BODY pkg_dml_audit AS
     p_message   IN dml_audit_log.message%TYPE
   ) IS
   BEGIN
-    INSERT INTO dml_audit_log (db_user, os_user, check_date, table_name, operation,
+    INSERT INTO dml_audit_log (db_user, os_user, app_user, check_date, table_name, operation,
                                result, rows_affected, message)
     VALUES (SYS_CONTEXT('USERENV', 'SESSION_USER'), SYS_CONTEXT('USERENV', 'OS_USER'),
+            SYS_CONTEXT('USERENV', 'CLIENT_IDENTIFIER'),
             get_check_date, p_table, p_operation, p_result, p_rows, SUBSTR(p_message, 1, 400));
   END write_row;
 
@@ -112,6 +129,22 @@ CREATE OR REPLACE PACKAGE BODY pkg_dml_audit AS
     write_row(p_table, p_operation, 'ALLOWED', p_rows, p_message);
   END log_allowed;
 
+  -- The change itself is logged, so the audit log shows when a demo date was used
+  PROCEDURE set_demo_date (p_date IN DATE) IS
+  BEGIN
+    UPDATE demo_clock SET demo_date = TRUNC(p_date), set_at = SYSTIMESTAMP WHERE clock_id = 1;
+    write_row('DEMO_CLOCK', 'UPDATE', 'ALLOWED', 1, 'Demo date set to '
+      || TO_CHAR(p_date, 'fmDay DD-Mon-YYYY', 'NLS_DATE_LANGUAGE=ENGLISH') || ' by the owner');
+    COMMIT;
+  END set_demo_date;
+
+  PROCEDURE clear_demo_date IS
+  BEGIN
+    UPDATE demo_clock SET demo_date = NULL, set_at = SYSTIMESTAMP WHERE clock_id = 1;
+    write_row('DEMO_CLOCK', 'UPDATE', 'ALLOWED', 1, 'Demo date cleared: the real date is used');
+    COMMIT;
+  END clear_demo_date;
+
   PROCEDURE deny (
     p_table     IN dml_audit_log.table_name%TYPE,
     p_operation IN dml_audit_log.operation%TYPE,
@@ -137,7 +170,8 @@ CREATE OR REPLACE PACKAGE BODY pkg_dml_audit AS
            || '. Changes are allowed only on weekends that are not public holidays.');
     ELSIF p_log_allowed THEN
       log_allowed(p_table, p_operation, NULL, 'Allowed: '
-        || TO_CHAR(get_check_date, 'fmDay DD-Mon-YYYY', 'NLS_DATE_LANGUAGE=ENGLISH') || ' is a weekend day');
+        || TO_CHAR(get_check_date, 'fmDay DD-Mon-YYYY', 'NLS_DATE_LANGUAGE=ENGLISH') || ' is a weekend day'
+        || CASE WHEN g_test_date IS NULL AND get_demo_date IS NOT NULL THEN ' (demo date)' END);
     END IF;
   END check_rule;
 
