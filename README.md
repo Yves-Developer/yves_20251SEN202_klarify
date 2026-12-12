@@ -559,7 +559,7 @@ yves_20251SEN202_klarify/
 | IV | Tables and data loading | Completed |
 | V | PL/SQL development | Completed |
 | VI | Advanced programming and auditing | Completed |
-| VII | Documentation, innovation and final presentation | In progress |
+| VII | Documentation, innovation and final presentation | Completed |
 
 ## References
 mbazaNLP. (2023). *Kinyarwanda TTS dataset* [Data set]. Hugging Face. https://huggingface.co/datasets/mbazaNLP/kinyarwanda-tts-dataset
