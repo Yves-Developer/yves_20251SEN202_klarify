@@ -13,9 +13,8 @@ SET PAGESIZE 100
 
 DEFINE pdb_name   = fri_d_20251sen202_yves_klfy_db
 DEFINE admin_user = yves_admin
-DEFINE admin_pw   = yves
 
-CONNECT &admin_user/&admin_pw@//localhost:1521/&pdb_name
+CONNECT &admin_user/&&admin_pw@//localhost:1521/&pdb_name
 SHOW CON_NAME
 SHOW USER
 

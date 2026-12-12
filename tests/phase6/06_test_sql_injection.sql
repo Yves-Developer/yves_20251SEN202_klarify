@@ -11,7 +11,7 @@ SET LINESIZE 200
 SET PAGESIZE 100
 SET SERVEROUTPUT ON
 
-CONNECT yves_admin/yves@//localhost:1521/fri_d_20251sen202_yves_klfy_db
+CONNECT yves_admin/&&admin_pw@//localhost:1521/fri_d_20251sen202_yves_klfy_db
 SHOW CON_NAME
 SHOW USER
 
@@ -29,7 +29,7 @@ END;
 /
 
 -- ===== 2. Safe procedure, called by a contributor =====
-CONNECT yves_contrib/yves@//localhost:1521/fri_d_20251sen202_yves_klfy_db
+CONNECT yves_contrib/&&lab_pw@//localhost:1521/fri_d_20251sen202_yves_klfy_db
 SHOW USER
 SET SERVEROUTPUT ON
 VARIABLE v_rows NUMBER
@@ -48,7 +48,7 @@ EXEC yves_admin.prc_search_clips('amahoro', 'clip_code, (SELECT password FROM us
 EXEC yves_admin.prc_search_clips('amahoro', 'file_name', 5, :v_rows)
 
 -- The data is intact
-CONNECT yves_admin/yves@//localhost:1521/fri_d_20251sen202_yves_klfy_db
+CONNECT yves_admin/&&admin_pw@//localhost:1521/fri_d_20251sen202_yves_klfy_db
 SELECT COUNT(*) AS clips FROM clips;
 
 SHOW CON_NAME

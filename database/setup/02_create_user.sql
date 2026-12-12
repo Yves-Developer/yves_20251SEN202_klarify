@@ -14,7 +14,6 @@ SET SERVEROUTPUT ON
 
 DEFINE pdb_name   = fri_d_20251sen202_yves_klfy_db
 DEFINE admin_user = yves_admin
-DEFINE admin_pw   = yves
 DEFINE em_port    = 5502
 
 -- Let EM Express log PDB users into their own PDB
@@ -29,9 +28,9 @@ DECLARE
 BEGIN
   SELECT COUNT(*) INTO v_count FROM dba_users WHERE username = UPPER('&admin_user');
   IF v_count = 0 THEN
-    EXECUTE IMMEDIATE 'CREATE USER &admin_user IDENTIFIED BY &admin_pw';
+    EXECUTE IMMEDIATE 'CREATE USER &admin_user IDENTIFIED BY &&admin_pw';
   ELSE
-    EXECUTE IMMEDIATE 'ALTER USER &admin_user IDENTIFIED BY &admin_pw ACCOUNT UNLOCK';
+    EXECUTE IMMEDIATE 'ALTER USER &admin_user IDENTIFIED BY &&admin_pw ACCOUNT UNLOCK';
   END IF;
 END;
 /
@@ -56,7 +55,7 @@ COLUMN granted_role FORMAT A20
 SELECT grantee, granted_role FROM dba_role_privs WHERE grantee = UPPER('&admin_user');
 
 -- Connect as the admin user
-CONNECT &admin_user/&admin_pw@//localhost:1521/&pdb_name
+CONNECT &admin_user/&&admin_pw@//localhost:1521/&pdb_name
 
 SHOW CON_NAME
 SHOW USER

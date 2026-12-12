@@ -13,14 +13,13 @@ SET PAGESIZE 100
 
 DEFINE pdb_name = fri_d_20251sen202_yves_klfy_db
 DEFINE admin_user = yves_admin
-DEFINE admin_pw = yves
 
 ALTER SESSION SET CONTAINER = CDB$ROOT;
 SHOW CON_NAME
 
 -- Create the PDB
 CREATE PLUGGABLE DATABASE &pdb_name
-  ADMIN USER &admin_user IDENTIFIED BY &admin_pw
+  ADMIN USER &admin_user IDENTIFIED BY &&admin_pw
   CREATE_FILE_DEST = '/opt/oracle/oradata';
 
 -- Open the PDB and save its state

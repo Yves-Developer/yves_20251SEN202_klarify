@@ -10,7 +10,7 @@ SET ECHO ON
 SET LINESIZE 200
 SET PAGESIZE 100
 
-CONNECT yves_admin/yves@//localhost:1521/fri_d_20251sen202_yves_klfy_db
+CONNECT yves_admin/&&admin_pw@//localhost:1521/fri_d_20251sen202_yves_klfy_db
 SHOW CON_NAME
 SHOW USER
 
@@ -49,9 +49,15 @@ GRANT EXECUTE ON prc_review_version    TO klarify_reviewer;
 GRANT EXECUTE ON prc_flag_clip         TO klarify_reviewer;
 
 -- Lab users (password = first name, lab convention only)
-CREATE USER yves_reader   IDENTIFIED BY yves;
-CREATE USER yves_contrib  IDENTIFIED BY yves;
-CREATE USER yves_reviewer IDENTIFIED BY yves;
+-- The lab password is typed when the script runs; it is never stored in the repository
+ACCEPT lab_pw CHAR PROMPT 'Password for the lab users: ' HIDE
+SET ECHO OFF
+SET VERIFY OFF
+CREATE USER yves_reader   IDENTIFIED BY "&&lab_pw";
+CREATE USER yves_contrib  IDENTIFIED BY "&&lab_pw";
+CREATE USER yves_reviewer IDENTIFIED BY "&&lab_pw";
+SET VERIFY ON
+SET ECHO ON
 
 GRANT CREATE SESSION, klarify_reader      TO yves_reader;
 GRANT CREATE SESSION, klarify_contributor TO yves_contrib;

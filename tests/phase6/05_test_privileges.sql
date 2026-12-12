@@ -11,7 +11,7 @@ SET LINESIZE 200
 SET PAGESIZE 100
 SET SERVEROUTPUT ON
 
-CONNECT yves_admin/yves@//localhost:1521/fri_d_20251sen202_yves_klfy_db
+CONNECT yves_admin/&&admin_pw@//localhost:1521/fri_d_20251sen202_yves_klfy_db
 SHOW CON_NAME
 SHOW USER
 
@@ -28,7 +28,7 @@ SELECT NVL(MAX(audit_id), 0) AS start_id FROM dml_audit_log;
 SET VERIFY OFF
 
 -- ===== 1. Reader: may read the verified dataset only =====
-CONNECT yves_reader/yves@//localhost:1521/fri_d_20251sen202_yves_klfy_db
+CONNECT yves_reader/&&lab_pw@//localhost:1521/fri_d_20251sen202_yves_klfy_db
 SHOW USER
 SELECT COUNT(*) AS approved_clips FROM yves_admin.vw_approved_dataset;
 
@@ -44,7 +44,7 @@ VARIABLE v_flag NUMBER
 EXEC yves_admin.prc_flag_clip(&clip_id, &contrib_id, 'NOISE', 'Noise', :v_flag)
 
 -- ===== 2. Contributor: works only through procedures =====
-CONNECT yves_contrib/yves@//localhost:1521/fri_d_20251sen202_yves_klfy_db
+CONNECT yves_contrib/&&lab_pw@//localhost:1521/fri_d_20251sen202_yves_klfy_db
 SHOW USER
 
 -- Direct change of a table (expect ORA-00942)
@@ -58,7 +58,7 @@ VARIABLE v_version NUMBER
 EXEC yves_admin.prc_submit_correction(&clip_id, &contrib_id, 'Igisubizo gishya', NULL, :v_version)
 
 -- ===== 3. The audit log records the real user =====
-CONNECT yves_admin/yves@//localhost:1521/fri_d_20251sen202_yves_klfy_db
+CONNECT yves_admin/&&admin_pw@//localhost:1521/fri_d_20251sen202_yves_klfy_db
 COLUMN db_user    FORMAT A13
 COLUMN table_name FORMAT A19
 COLUMN operation  FORMAT A6

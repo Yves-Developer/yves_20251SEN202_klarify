@@ -12,7 +12,7 @@ SET SERVEROUTPUT ON
 SET LINESIZE 220
 SET PAGESIZE 100
 
-CONNECT yves_admin/yves@//localhost:1521/fri_d_20251sen202_yves_klfy_db
+CONNECT yves_admin/&&admin_pw@//localhost:1521/fri_d_20251sen202_yves_klfy_db
 SHOW CON_NAME
 SHOW USER
 
